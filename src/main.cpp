@@ -61,7 +61,7 @@ int trigCh = 0;
 float trigLevel = 1.0f;
 int vdiv10[2] = {10, 10};  // V/div in tenths, 0.1..2.0 V
 float pos[2] = {0, 0};  // divisions
-uint8_t readout[2] = {0, 0};  // bottom readout per channel: 0 min..max, 1 peak-to-peak, 2 hidden
+uint8_t readout[2] = {0, 0};  // bottom readout per channel: 0 min..max, 1 peak-to-peak
 bool running = true;
 Bucket snap[2][W];
 unsigned lastFrames = 0;
@@ -303,7 +303,7 @@ void onTap(int x, int y, uint32_t held, uint32_t now) {
   } else if (y >= BOT) {  // whole bar height: left third CH1, right third CH2, middle readouts
     int c = x < W / 3 ? 0 : x >= 2 * W / 3 ? 1 : -1;
     if (c < 0) {
-      readout[0] = readout[1] = (readout[0] + 1) % 3;
+      readout[0] = readout[1] = !readout[0];
     } else if (held > 600) {
       portENTER_CRITICAL(&lock);
       acOn[c] = !acOn[c];
@@ -454,7 +454,6 @@ void render() {
     fb->setTextColor(CH_COLOR[c]);
     snprintf(s, sizeof s, "CH%d %.1fV/div %s", c + 1, vdiv(c), acOn[c] ? "AC" : "DC");
     at(s, BOT + 3);
-    if (readout[c] == 2) continue;
     if (lo[c] > hi[c]) strcpy(s, "--");
     else if (readout[c] == 0) snprintf(s, sizeof s, "%+.2f .. %+.2f V", lo[c], hi[c]);
     else snprintf(s, sizeof s, "%.2f Vpp", hi[c] - lo[c]);
@@ -579,7 +578,7 @@ void loadSettings() {
   tb = st.tb; trigCh = constrain(st.trigCh, 0, 1); trigLevel = st.trigLevel;
   for (int c = 0; c < 2; c++) {
     vdiv10[c] = constrain(st.vdiv10[c], 1, 20); acOn[c] = st.acOn[c];
-    readout[c] = constrain(st.readout[c], 0, 2); pos[c] = constrain(st.pos[c], -DIVS_Y / 2.0f, DIVS_Y / 2.0f);
+    readout[c] = constrain(st.readout[c], 0, 1); pos[c] = constrain(st.pos[c], -DIVS_Y / 2.0f, DIVS_Y / 2.0f);
   }
   setTimebase(tb);  // clamps
   setTrigger(trigCh, trigLevel);

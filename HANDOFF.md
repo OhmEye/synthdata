@@ -74,8 +74,8 @@ the analog front end and panel are designed but not built (Digi-Key order pendin
       nearest trace.
     - A centre swipe for both channels was tried and reverted at the user's request.
   - Bottom bar, using its full 24 px height: the left third is CH1 and the right third CH2. Tap for
-    the next V/div preset, long-press to toggle AC/DC; the middle third cycles the readouts
-    (min..max / Vpp / hidden).
+    the next V/div preset, long-press to toggle AC/DC; the middle third toggles the readouts
+    between min..max and Vpp.
     - AC coupling is software only (a high-pass filter); the front end stays DC-coupled.
     - Channel hide (double tap) was removed: the 12 px strips it used were too small to hit.
 - **Trigger line and trigger-point triangle:** both half-bright magenta (0x780F).

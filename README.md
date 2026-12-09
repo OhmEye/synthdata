@@ -98,7 +98,7 @@ the console, and set the `cal[]` values in `src/main.cpp` (`zeroMv`, `mvPerVolt`
 | Near the trigger line | vertical drag | Trigger level |
 | Elsewhere in the trace area | vertical drag | Position of the nearest trace |
 | Bottom bar, left / right third (CH1 / CH2) | tap / long press | Next V/div preset (0.5, 1, 2) / AC-DC |
-| Bottom bar, middle third | tap | Readouts: min..max -> Vpp -> hidden |
+| Bottom bar, middle third | tap | Readouts: min..max <-> Vpp |
 
 **Visualizers**: tap or swipe right for the next one, swipe left for the previous one, and long
 press to go back to the scope.
