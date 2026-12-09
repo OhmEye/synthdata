@@ -103,6 +103,53 @@ the console, and set the `cal[]` values in `src/main.cpp` (`zeroMv`, `mvPerVolt`
 **Visualizers**: tap or swipe right for the next one, swipe left for the previous one, and long
 press to go back to the scope.
 
+## AC or DC coupling
+
+Each channel can be switched between DC and AC by long-pressing its third of the bottom bar.
+
+- **DC** shows the true voltage at the jack, including any fixed offset.
+- **AC** subtracts the signal's running average, so the waveform is centred on 0 V. It's done in
+  software (`AcFilter` in `lib/scope/scope.h`), so the input circuit stays DC-coupled. It's a
+  one-pole high-pass filter with its corner at about **1 Hz**, and it settles in about 0.15 s.
+  Anything slower than about 1 Hz gets distorted or removed.
+
+### Audio signals
+
+| Situation | Use | Why |
+|---|---|---|
+| Normal audio (VCO, filter, mixer outputs) | Either; **AC** is tidier | Most audio sits near 0 V, but some outputs carry a small offset. AC centres the trace so you can use a lower V/div without it drifting off screen. |
+| Checking an output for DC offset | **DC** | An offset can cause clicks in VCAs, thumps on mute, and uneven clipping downstream. Only DC shows it. |
+| Small audio riding on a large offset | **AC** | Examples: a unipolar 0-10 V oscillator, or a wavefolder output sitting at +5 V. AC removes the offset so you can zoom to 0.1-0.5 V/div and see the waveform detail. |
+| Through-zero FM, ring modulation, wavefolding | **DC** | Whether the signal crosses 0 V, and where, is the whole point. AC would move the zero line. |
+| Pulse width or asymmetric waves | **DC** | AC shifts a narrow pulse so its average sits at 0 V. The shape is right, but the high and low levels you read are wrong. |
+| Kick drums and other low-frequency audio | **DC** | Content around 30-50 Hz is fine in AC, but a long, slow pitch drop or tail is bent slightly by the 1 Hz filter. |
+
+### CV signals
+
+| Situation | Use | Why |
+|---|---|---|
+| Envelopes, gates, triggers | **DC** | The levels are the information: a gate at +5 V or +10 V, an envelope's sustain level, whether it returns to 0 V. In AC a held gate slides back to 0 V within a fraction of a second. |
+| Pitch CV (V/oct), sequencer steps, quantizer output | **DC** | The absolute voltage matters, since 1 V is one octave. Use the min..max readout to check step voltages. |
+| Slow LFOs, below about 1 Hz | **DC** | They're slower than the AC filter's corner, so AC shrinks and distorts them. |
+| Checking an LFO's or offset module's bias | **DC** | Shows whether a "bipolar" LFO really swings ±5 V, or sits at 0-10 V, or has drifted. |
+| A small wobble on a large CV, like vibrato on a pitch CV or ripple on a held voltage | **AC** | Example: ±50 mV of vibrato on a +3 V pitch CV. AC removes the 3 V, so you can zoom to 0.1 V/div and see the wobble's shape and depth. |
+| Noise or ripple on a power-related or held voltage | **AC**, with a fast timebase | The only way to see millivolt-level ripple sitting on top of several volts. |
+| Fast audio-rate modulation used as CV | Either | It behaves like audio. |
+
+### Rules of thumb
+
+- **Default to DC for CV and AC for audio.**
+- Switch to **DC** whenever the absolute level, the 0 V crossing, or anything slower than about
+  1 Hz matters.
+- Switch to **AC** when a small change rides on a large offset and you want to zoom in on it.
+
+### How AC affects the rest of the module
+
+- **Trigger:** the trigger level applies to the AC-coupled signal. A +1 V trigger on an
+  AC-coupled audio wave fires 1 V above its average, not 1 V above ground.
+- **Readouts:** min..max shows the centred values. Vpp is the same in either setting.
+- **Visualizers:** they always use the AC-coupled signal, whatever each channel's setting is.
+
 ## Project layout
 
 ```
