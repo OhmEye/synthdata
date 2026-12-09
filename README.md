@@ -37,7 +37,7 @@ the board's own microphone on either channel (MIC CH1 / MIC CH2).
 
 | Part | Notes |
 |---|---|
-| ES3C40P display board | ESP32-S3 N16R8, 4.0" IPS ST7796S 480x320, FT6336U touch, ES8311 codec + mic |
+| ES3C40P display board ([Amazon](https://www.amazon.com/dp/B0HHQZ6VQ4)) | ESP32-S3 N16R8, 4.0" IPS ST7796S 480x320, FT6336U touch, ES8311 codec + mic |
 | Input stage, per channel | Inverting op-amp, gain -0.14, 1.40 V bias, on 3.3 V: maps ±10 V to 0.2-3.0 V, with a clamp at the ADC pin |
 | Power | Eurorack +12 V -> reverse protection -> 12->5 V buck -> the board's 5 V input (about 115 mA from +12 V) |
 | Panel | 24 HP. The jacks (Tensility 54-00080) need 9.5 mm holes |
@@ -47,8 +47,8 @@ the board's own microphone on either channel (MIC CH1 / MIC CH2).
 - Parts list: `design/BOM.md`, with Digi-Key part numbers in `design/digikey_bom.csv`. Rows marked
   ⚠ are unverified.
 - The vendor's data pack for the board (schematics, demos, datasheets) isn't in this repo,
-  because it's 1.5 GB and copyright of the vendor. Get it from the board seller and unpack it
-  into `hardware/` if you need it.
+  because it's 1.5 GB and copyright of the vendor. Get it from the board seller (the Amazon listing
+  above) and unpack it into `hardware/` if you need it.
 
 ## Building
 
