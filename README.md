@@ -20,7 +20,8 @@ Winamp-era-style effects.
   stays visible as an envelope.
 - AUTO, NORM and ROLL modes. Rising-edge trigger on either channel, with an adjustable level. The
   trigger point sits one division in from the left, so you can see what happened just before it.
-- AC/DC coupling per channel, and a min..max or Vpp readout.
+- AC/DC coupling per channel (done in software: AC subtracts the running average), and a
+  min..max or Vpp readout.
 - Runs at about 30 fps: frames are sent to the display by DMA from the second core.
 - All settings except RUN/STOP are saved in flash and restored at power-up.
 
@@ -96,8 +97,8 @@ the console, and set the `cal[]` values in `src/main.cpp` (`zeroMv`, `mvPerVolt`
 | Left / right edge strip | vertical swipe | CH1 / CH2 V/div (up = more) |
 | Near the trigger line | vertical drag | Trigger level |
 | Elsewhere in the trace area | vertical drag | Position of the nearest trace |
-| Bottom bar, a channel | tap / double tap / long press | V/div preset / hide / AC-DC |
-| Readout row | tap | min..max -> Vpp -> hidden |
+| Bottom bar, left / right third (CH1 / CH2) | tap / long press | Next V/div preset (0.5, 1, 2) / AC-DC |
+| Bottom bar, middle third | tap | Readouts: min..max -> Vpp -> hidden |
 
 **Visualizers**: tap or swipe right for the next one, swipe left for the previous one, and long
 press to go back to the scope.

@@ -61,9 +61,7 @@ int trigCh = 0;
 float trigLevel = 1.0f;
 int vdiv10[2] = {10, 10};  // V/div in tenths, 0.1..2.0 V
 float pos[2] = {0, 0};  // divisions
-bool visible[2] = {true, true};
 uint8_t readout[2] = {0, 0};  // bottom readout per channel: 0 min..max, 1 peak-to-peak, 2 hidden
-constexpr int READOUT_Y = 12; // bottom bar rows below BOT + this are the readout tap row
 bool running = true;
 Bucket snap[2][W];
 unsigned lastFrames = 0;
@@ -269,13 +267,10 @@ struct Gesture {
   uint32_t t0 = 0, lastSeen = 0;
   Drag drag = NONE;
 } g;
-int pendingTapCh = -1;  // single tap waits 300 ms in case it becomes a double tap
-uint32_t pendingAt = 0;
 
 int nearestTrace(int x, int y) {
   int best = 0, bestD = INT_MAX;
   for (int c = 0; c < 2; c++) {
-    if (!visible[c]) continue;
     Bucket b = snap[c][x];
     int ty = isEmpty(b) ? voltsToY(c, 0) : voltsToY(c, (b.lo + b.hi) / 2);
     if (abs(ty - y) < bestD) { bestD = abs(ty - y); best = c; }
@@ -305,23 +300,16 @@ void onTap(int x, int y, uint32_t held, uint32_t now) {
     else if (x >= Z_TRIG_L && x < Z_RUN_L) setTrigger(1 - trigCh, trigLevel);
     else if (x >= Z_RUN_L && held > 600) setSim((SimMode)((simMode + 1) % NUM_SIM));  // long press
     else if (x >= Z_RUN_L) running = !running;
-  } else if (y >= BOT + READOUT_Y) {  // readout row: left third CH1, right third CH2, middle both
-    if (x < W / 3) readout[0] = (readout[0] + 1) % 3;
-    else if (x >= 2 * W / 3) readout[1] = (readout[1] + 1) % 3;
-    else readout[0] = readout[1] = (readout[0] + 1) % 3;
-  } else if (y >= BOT) {
-    int c = x < W / 2 ? 0 : 1;
-    if (held > 600) {
+  } else if (y >= BOT) {  // whole bar height: left third CH1, right third CH2, middle readouts
+    int c = x < W / 3 ? 0 : x >= 2 * W / 3 ? 1 : -1;
+    if (c < 0) {
+      readout[0] = readout[1] = (readout[0] + 1) % 3;
+    } else if (held > 600) {
       portENTER_CRITICAL(&lock);
       acOn[c] = !acOn[c];
       portEXIT_CRITICAL(&lock);
-    } else if (pendingTapCh == c) {
-      visible[c] = !visible[c];
-      pendingTapCh = -1;
     } else {
-      if (pendingTapCh >= 0) nextVdivPreset(pendingTapCh);
-      pendingTapCh = c;
-      pendingAt = now;
+      nextVdivPreset(c);
     }
   }
 }
@@ -383,10 +371,6 @@ void handleTouch() {
     g.down = false;
     if (g.drag == NONE) onTap(g.sx, g.sy, g.lastSeen - g.t0, now);
   }
-  if (pendingTapCh >= 0 && now - pendingAt > 300) {
-    nextVdivPreset(pendingTapCh);
-    pendingTapCh = -1;
-  }
 }
 
 // ---------- drawing ----------
@@ -423,7 +407,6 @@ void render() {
 
   float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
   for (int c = 0; c < 2; c++) {
-    if (!visible[c]) continue;
     Bucket prev = EMPTY;
     for (int x = 0; x < W; x++) {
       Bucket b = snap[c][x];
@@ -468,7 +451,7 @@ void render() {
   for (int c = 0; c < 2; c++) {
     // CH1 left-aligned, CH2 right-aligned, so each sits over its own side of the bar
     auto at = [&](const char* t, int y) { fb->setCursor(c == 0 ? 4 : W - 4 - 6 * (int)strlen(t), y); fb->print(t); };
-    fb->setTextColor(visible[c] ? CH_COLOR[c] : DIM);
+    fb->setTextColor(CH_COLOR[c]);
     snprintf(s, sizeof s, "CH%d %.1fV/div %s", c + 1, vdiv(c), acOn[c] ? "AC" : "DC");
     at(s, BOT + 3);
     if (readout[c] == 2) continue;
@@ -561,8 +544,8 @@ unsigned frameCount = 0;
 // Everything the user sets except RUN/STOP, which always starts in RUN so a module never powers up
 // looking frozen. Saved once nothing has changed for 5 s, so a swipe through values is one write.
 struct __attribute__((packed)) Settings {
-  uint8_t version = 1;  // bump when the layout changes; a mismatch loads defaults
-  int8_t tb, mode, trigCh, vdiv10[2], visible[2], acOn[2], readout[2], visOn, visWhich, simMode;
+  uint8_t version = 2;  // bump when the layout changes; a mismatch loads defaults
+  int8_t tb, mode, trigCh, vdiv10[2], acOn[2], readout[2], visOn, visWhich, simMode;
   float trigLevel, pos[2];
 };
 Preferences prefs;
@@ -571,7 +554,7 @@ Settings snapshot() {
   Settings st;
   st.tb = tb; st.mode = mode; st.trigCh = trigCh; st.trigLevel = trigLevel;
   for (int c = 0; c < 2; c++) {
-    st.vdiv10[c] = vdiv10[c]; st.visible[c] = visible[c]; st.acOn[c] = acOn[c];
+    st.vdiv10[c] = vdiv10[c]; st.acOn[c] = acOn[c];
     st.readout[c] = readout[c]; st.pos[c] = pos[c];
   }
   st.visOn = visOn; st.visWhich = visWhich; st.simMode = simMode;
@@ -595,7 +578,7 @@ void loadSettings() {
   if (prefs.getBytes("s", &st, sizeof st) != sizeof st || st.version != Settings().version) return;
   tb = st.tb; trigCh = constrain(st.trigCh, 0, 1); trigLevel = st.trigLevel;
   for (int c = 0; c < 2; c++) {
-    vdiv10[c] = constrain(st.vdiv10[c], 1, 20); visible[c] = st.visible[c]; acOn[c] = st.acOn[c];
+    vdiv10[c] = constrain(st.vdiv10[c], 1, 20); acOn[c] = st.acOn[c];
     readout[c] = constrain(st.readout[c], 0, 2); pos[c] = constrain(st.pos[c], -DIVS_Y / 2.0f, DIVS_Y / 2.0f);
   }
   setTimebase(tb);  // clamps

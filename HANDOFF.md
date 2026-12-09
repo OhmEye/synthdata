@@ -73,8 +73,11 @@ the analog front end and panel are designed but not built (Digi-Key order pendin
     - Vertical drag near the trigger line moves the trigger level; elsewhere it moves the
       nearest trace.
     - A centre swipe for both channels was tried and reverted at the user's request.
-  - Bottom bar: tap a channel to cycle V/div presets, double-tap to hide it, long-press to toggle
-    AC/DC. Tap the readout row to cycle min..max / Vpp / hidden.
+  - Bottom bar, using its full 24 px height: the left third is CH1 and the right third CH2. Tap for
+    the next V/div preset, long-press to toggle AC/DC; the middle third cycles the readouts
+    (min..max / Vpp / hidden).
+    - AC coupling is software only (a high-pass filter); the front end stays DC-coupled.
+    - Channel hide (double tap) was removed: the 12 px strips it used were too small to hit.
 - **Trigger line and trigger-point triangle:** both half-bright magenta (0x780F).
 - **USB CDC:** `Serial.setTxTimeoutMs(0)` is required. Without it, prints block when no PC is
   reading, and touch stops working.
