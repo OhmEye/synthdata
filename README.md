@@ -47,8 +47,9 @@ the board's own microphone on either channel (MIC CH1 / MIC CH2).
 - Parts list: `design/BOM.md`, with Digi-Key part numbers in `design/digikey_bom.csv`. Rows marked
   ⚠ are unverified.
 - The vendor's data pack for the board (schematics, demos, datasheets) isn't in this repo,
-  because it's 1.5 GB and copyright of the vendor. Get it from the board seller (the Amazon listing
-  above) and unpack it into `hardware/` if you need it.
+  because it's 1.5 GB and copyright of the vendor. Download it from
+  [LCDwiki](https://www.lcdwiki.com/4.0inch_ESP32-S3_Display#Data_pack_download) and unpack it
+  into `hardware/` if you need it.
 
 ## Building
 
