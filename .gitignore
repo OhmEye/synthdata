@@ -1,0 +1,17 @@
+# PlatformIO build output and caches
+.pio/
+.vscode/
+*.bin
+*.elf
+
+# Vendor data pack for the ES3C40P board (1.5 GB, vendor copyright): download it separately, see README
+hardware/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+Thumbs.db
+.DS_Store
