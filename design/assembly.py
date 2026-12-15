@@ -1,10 +1,11 @@
 """Perfboard assembly diagram for the scope front end -> design/assembly.svg.
 
-Board: Adafruit Perma-Proto half (breadboard layout). Each row's a-e holes are one strip,
+Board: DigiKey DKS-SOLDERBREAD-02 (breadboard layout, three 3 mm mounting holes on the centre line). Each row's a-e holes are one strip,
 f-j another; the four long rails are 3V3 / GND on each side. The script checks the layout
 against the schematic netlist before drawing, so a wrong hole fails loudly.
 Run: python design/assembly.py  (no dependencies)
 """
+import math
 import os
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assembly.svg')
@@ -25,13 +26,13 @@ def H(s):
 # kind, ref, {pin: hole}, value, extra
 PARTS = [
     # Power (left, top)
-    ('J1', 'J1', {str(n): f"{'de'[(n - 1) % 2]}{3 + (n - 1) // 2}" for n in range(1, 11)}, '2x5 power', {}),
-    ('D', 'D1', {'A': 'b7', 'K': 'b11'}, '1N5819', {'glass': False}),
-    ('U1', 'U1', {'1': 'e11', '2': 'e12', '3': 'e13'}, 'TSR 1-2450', {}),
-    ('C', 'C1', {'1': 'a11', '2': 'LG11'}, '10µ', {}),
-    ('C', 'C2', {'1': 'a13', '2': 'LG13'}, '10µ', {}),
+    ('J1', 'J1', {str(n): f"{'cd'[(n - 1) % 2]}{4 + (n - 1) // 2}" for n in range(1, 11)}, '2x5 power', {}),
+    ('D', 'D1', {'A': 'a8', 'K': 'a12'}, '1N5819', {'glass': False}),
+    ('U1', 'U1', {'1': 'c12', '2': 'c13', '3': 'c14'}, 'TSR 1-2450', {}),
+    ('C', 'C1', {'1': 'e12', '2': 'e13'}, '10µ', {}),
+    ('C', 'C2', {'1': 'a14', '2': 'LG14'}, '10µ', {}),
     # Channel 1 (left)
-    ('R', 'R1', {'1': 'c15', '2': 'c19'}, '100k', {}),
+    ('R', 'R1', {'1': 'c16', '2': 'c19'}, '100k', {}),
     ('C', 'C3', {'1': 'a19', '2': 'a18'}, '560p', {}),
     ('R', 'R3', {'1': 'b19', '2': 'b18'}, '14.0k', {}),
     ('R', 'R5', {'1': 'd18', '2': 'd22'}, '1.00k', {}),
@@ -57,27 +58,27 @@ PARTS = [
 
 # Insulated wire links on top of the board: (from, to, net colour key, optional via points)
 LINKS = [
-    ('a4', 'LG4', 'g'), ('a5', 'LG5', 'g'), ('a6', 'LG6', 'g'),   # J1 ground rows
-    ('a12', 'LG12', 'g'),                                         # U1 GND
+    ('a5', 'LG5', 'g'), ('a6', 'LG6', 'g'), ('a7', 'LG7', 'g'),   # J1 ground rows
+    ('a13', 'LG13', 'g'),                                         # U1 GND
     ('a21', 'LG21', 'g'),                                         # U2 pin 4
     ('a23', 'L323', 'p'),                                         # CH1 clamp 3V3 row
     ('c20', 'g21', 'v', [(8.5, 20.5)]),                           # VB to pin 3, under the socket
     ('j17', 'RG17', 'g'), ('j18', 'R318', 'p'),                   # U2 decoupling, VDD
     ('j22', 'RG22', 'g'), ('j24', 'R324', 'p'),
-    ('LG27', 'RG27', 'g'), ('L329', 'R329', 'p'),                 # tie the two sides' rails
+    ('LG27', 'RG27', 'g'), ('L326', 'R326', 'p'),                 # tie the two sides' rails
 ]
 
 # Off-board wires: (tag, hole, destination, colour key, tag position in grid units)
 WIRES = [
-    ('W1', 'b13', 'Board P2-1 (5V in)', 'f', (5.0, 13.0)),
+    ('W1', 'e14', 'Board P2-1 (5V in)', 'f', (9.4, 13.4)),
     ('W2', 'L316', 'Board P4-1 (3V3 out)', 'p', (-2.6, 16.0)),
     ('W3', 'LG16', 'Board P2-2 (GND)', 'g', (-2.6, 17.2)),
     ('W4', 'e22', 'Board P3-1 (GPIO2, CH1)', 's', (8.5, 23.2)),
     ('W5', 'f23', 'Board P3-2 (GPIO3, CH2)', 's', (8.5, 24.4)),
-    ('W6', 'a15', 'J3 tip (IN 1)', 's', (-2.6, 13.4)),
+    ('W6', 'a16', 'J3 tip (IN 1)', 's', (-2.6, 13.4)),
     ('W7', 'LG15', 'J3 sleeve', 'g', (-2.6, 14.6)),
-    ('W8', 'h16', 'J4 tip (IN 2)', 's', (19.6, 14.6)),
-    ('W9', 'RG16', 'J4 sleeve', 'g', (19.6, 15.8)),
+    ('W8', 'h16', 'J4 tip (IN 2)', 's', (19.6, 13.2)),
+    ('W9', 'RG16', 'J4 sleeve', 'g', (19.6, 14.4)),
 ]
 
 # Netlist from the schematic.
@@ -97,8 +98,23 @@ NETS = {
 }
 
 # Areas a part's body covers (grid units), whose other holes must stay empty.
-BODY = {'J1': (6.5, 5.0, 1.74, 4.0),   # shrouded 2x5: 8.9 x 20.3 mm, centred on its pins
-        'U1': (7.0, 12.0, 1.48, 2.3)}  # TSR 1: 11.7 x 7.5 mm, assumed centred on its pins
+BODY = {'J1': (5.5, 6.0, 1.74, 4.0),    # shrouded 2x5: 8.9 x 20.3 mm, centred on its pins
+        'U1': (5.0, 13.0, 1.48, 2.3),   # TSR 1: 11.7 x 7.5 mm, assumed centred on its pins
+        'U2': (8.5, 19.5, 1.05, 2.05)}  # DIP-8 socket
+
+# Mounting holes (grid units): 3 mm, on the centre line, 71.1 mm (28 x 0.1") between the outer two.
+MOUNT = [(8.5, 1.5), (8.5, 15.5), (8.5, 29.5)]
+HOLE_R = 1.5 / 2.54
+KEEPOUT = 3.3 / 2.54  # M3 nut or hex standoff is 6.35 mm across corners, plus margin
+LEAD_HW = 0.45        # half-width of a lying part's body or a link, grid units
+
+
+def seg_dist(p, a, b):
+    """Distance from point p to segment a-b."""
+    (px, py), (ax, ay), (bx, by) = p, a, b
+    dx, dy = bx - ax, by - ay
+    t = 0 if dx == dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
 
 
 # ---------------------------------------------------------------- check
@@ -170,13 +186,30 @@ def check():
             for h in holes:
                 if h in used and h not in hs and abs(COLX[h[0]] - cx) < hw and abs(h[1] - cy) < hh:
                     raise AssertionError(f'{ref} body covers {used[h]} at {h}')
+
+    # mounting hole keep-out: nothing on the board may come within KEEPOUT of a hole centre
+    gxy = lambda h: (COLX[h[0]], h[1])
+    for m in MOUNT:
+        for ref, (cx, cy, hw, hh) in BODY.items():
+            dx, dy = max(abs(m[0] - cx) - hw, 0), max(abs(m[1] - cy) - hh, 0)
+            assert math.hypot(dx, dy) >= KEEPOUT, f'{ref} body is inside the keep-out of mounting hole {m}'
+        for kind, ref, pmap, *_ in PARTS:
+            if kind in ('R', 'D', 'C'):
+                a, b = (gxy(H(h)) for h in pmap.values())
+                assert seg_dist(m, a, b) >= KEEPOUT + LEAD_HW, f'{ref} is inside the keep-out of mounting hole {m}'
+        for f, t, _, *via in LINKS:
+            pts = [gxy(H(f))] + list(via[0] if via else ()) + [gxy(H(t))]
+            for a, b in zip(pts, pts[1:]):
+                assert seg_dist(m, a, b) >= KEEPOUT + LEAD_HW, f'link {f}-{t} crosses mounting hole {m}'
+        for h, name in used.items():
+            assert math.hypot(*(u - v for u, v in zip(gxy(h), m))) >= KEEPOUT, f'{name} is in the keep-out of {m}'
     return len(pins)
 
 
 # ---------------------------------------------------------------- draw
 P = 30                    # px per 0.1"
 OX, OY = 120, 100          # px of grid (0, 0)
-W_SVG, H_SVG = 1360, 1060
+W_SVG, H_SVG = 1360, 1085
 INK, NOTE = '#222', '#666'
 NETC = {'g': '#2b5fb4', 'p': '#d03a2e', 'v': '#7a3fb0', 's': '#1f8a5b', 'f': '#e07b00'}
 BAND = ['#000', '#7b4a1e', '#d32', '#f80', '#fd0', '#3a3', '#36c', '#83c', '#888', '#fff']
@@ -300,14 +333,19 @@ def draw_wire(tag, h, key, pos):
 def draw():
     svg.append(f'<rect width="{W_SVG}" height="{H_SVG}" fill="#fff"/>')
     text(24, 30, 'Eurorack scope: perfboard assembly (component side)', 19, INK, 'start', 'bold')
-    text(24, 54, 'Board: Adafruit Perma-Proto half (PB1). Rev 0.2, matches schematic.svg and BOM.md. '
-                 'Hole positions verified against the schematic netlist by assembly.py.', 11, NOTE, 'start')
+    text(24, 54, 'Board: DigiKey DKS-SOLDERBREAD-02 (PB1), 81.3 x 50.8 mm. Rev 0.3, matches schematic.svg and '
+                 'BOM.md. Hole positions and mounting-hole clearance verified by assembly.py.', 11, NOTE, 'start')
 
-    # board
-    x0, y0 = g(-1.3, -0.2)
-    x1, y1 = g(18.3, 31.0)
+    # board: 81.3 x 50.8 mm = 32 x 20 grid units, centred on the hole grid, with half-hole edge notches
+    x0, y0 = g(-1.5, -0.5)
+    x1, y1 = g(18.5, 31.5)
     svg.append(f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" rx="12" fill="#f3efe2" '
                f'stroke="#b9b096" stroke-width="2"/>')
+    notches = [(-1.5, 1.5), (-1.5, 29.5), (18.5, 2), (18.5, 29), (2, -0.5), (15, -0.5), (2, 31.5), (15, 31.5)]
+    for nx, ny in notches:
+        c = g(nx, ny)
+        svg.append(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{HOLE_R * P:.1f}" fill="#fff" stroke="#b9b096" '
+                   f'stroke-width="2"/>')
     # rails
     for c, col in (('L3', NETC['p']), ('LG', NETC['g']), ('RG', NETC['g']), ('R3', NETC['p'])):
         x = OX + COLX[c] * P
@@ -342,27 +380,27 @@ def draw():
     k = g(cx + hw, cy)  # keying slot on the outer side
     svg.append(f'<rect x="{k[0] - 5:.1f}" y="{k[1] - 0.9 * P:.1f}" width="5" height="{1.8 * P:.1f}" fill="#f3efe2"/>')
     for n in range(1, 11):
-        x, y = xy(f"{'de'[(n - 1) % 2]}{3 + (n - 1) // 2}")
+        x, y = xy(f"{'cd'[(n - 1) % 2]}{4 + (n - 1) // 2}")
         svg.append(f'<rect x="{x - 3.5:.1f}" y="{y - 3.5:.1f}" width="7" height="7" fill="#d4af37"/>')
-    p1 = xy('d3')
+    p1 = xy('c4')
     svg.append(f'<rect x="{p1[0] - 0.42 * P:.1f}" y="{p1[1] - 0.42 * P:.1f}" width="{1.84 * P:.1f}" '
                f'height="{0.84 * P:.1f}" fill="none" stroke="#e33" stroke-width="2.4"/>')
-    for r, s_, col in ((3, '−12V', '#ff8a80'), (5, 'GND', '#9cc3ff'), (7, '+12V', '#ff8a80')):
-        text(g(5.15, 0)[0], g(0, r)[1], s_, 9, col, 'middle', 'bold')
-    text(b[0] + 8, g(0, 2.6)[1], 'J1', 12, INK, 'start', 'bold')
-    text(b[0] + 8, g(0, 3.5)[1], 'eurorack power', 10, NOTE, 'start')
-    text(b[0] + 8, g(0, 4.3)[1], 'red stripe = row 3', 10, '#e33', 'start')
+    for r, s_, col in ((4, '−12V', '#ff8a80'), (6, 'GND', '#9cc3ff'), (8, '+12V', '#ff8a80')):
+        text(g(4.25, 0)[0], g(0, r)[1], s_, 9, col, 'middle', 'bold')
+    text(b[0] + 8, g(0, 4.4)[1], 'J1', 12, INK, 'start', 'bold')
+    text(b[0] + 8, g(0, 5.3)[1], 'eurorack power', 10, NOTE, 'start')
+    text(b[0] + 8, g(0, 6.1)[1], 'red stripe = row 4', 10, '#e33', 'start')
 
     # U1 buck module
     cx, cy, hw, hh = BODY['U1']
     a, b = g(cx - hw, cy - hh), g(cx + hw, cy + hh)
     svg.append(f'<rect x="{a[0]:.1f}" y="{a[1]:.1f}" width="{b[0] - a[0]:.1f}" height="{b[1] - a[1]:.1f}" rx="4" '
                f'fill="#1d1d1d" fill-opacity="0.85" stroke="#000"/>')
-    for n, h in (('1 Vin', 'e11'), ('2 GND', 'e12'), ('3 5V', 'e13')):
+    for n, h in (('1 Vin', 'c12'), ('2 GND', 'c13'), ('3 5V', 'c14')):
         x, y = xy(h)
         svg.append(f'<rect x="{x - 3:.1f}" y="{y - 3:.1f}" width="6" height="6" fill="#d4af37"/>')
         text(x + 9, y, n, 9, '#ddd', 'start')
-    text(b[0] + 8, g(0, 11.2)[1], 'U1  TSR 1-2450', 11, INK, 'start', 'bold')
+    text(b[0] + 8, g(0, 11.0)[1], 'U1  TSR 1-2450', 11, INK, 'start', 'bold')
 
     # U2 DIP-8 in socket
     a, b = g(7.45, 17.45), g(9.55, 21.55)
@@ -381,10 +419,8 @@ def draw():
     text(mid[0], mid[1] - 7, 'U2', 11, '#fff', 'middle', 'bold', rot=-90)
     text(mid[0] + 7, mid[1] - 7, 'MCP6002', 8, '#ccc', 'middle', rot=-90)
 
-    vb = g(8.5, 16.55)
-    text(vb[0], vb[1], 'VB link, under U2', 10, NETC['v'], 'middle', 'bold', halo=True)
 
-    side = {'R7': -1, 'C3': -1, 'R3': -1, 'C1': -1, 'C2': -1, 'C6': -1, 'D2': -1, 'D1': -1,
+    side = {'R7': -1, 'C3': -1, 'R3': -1, 'C1': 1, 'C2': -1, 'C6': -1, 'D2': -1, 'D1': -1,
             'R1': 1, 'R5': 1, 'D3': 1, 'R2': -1, 'R6': 1, 'R4': 1, 'C4': 1, 'R8': 1, 'C5': 1,
             'D5': -1, 'C7': 1, 'D4': 1, 'C8': 1}
     for kind, ref, pmap, val, extra in PARTS:
@@ -399,6 +435,25 @@ def draw():
 
     for tag, h, dest, key, pos in WIRES:
         draw_wire(tag, h, key, pos)
+
+    # mounting holes, keep-out, and the spacing dimension right of the board
+    dimx = g(20.9, 0)[0]
+    for k, (mx, my) in enumerate(MOUNT):
+        c = g(mx, my)
+        svg.append(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{KEEPOUT * P:.1f}" fill="#fff" fill-opacity="0.55" '
+                   f'stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5 4"/>')
+        svg.append(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{HOLE_R * P:.1f}" fill="#fff" stroke="#555" '
+                   f'stroke-width="2"/>')
+        text(c[0], c[1], f'H{k + 1}', 10, '#555', 'middle', 'bold')
+        line(g(18.6, my), (dimx + 6, c[1]), '#c0392b', 1, ' stroke-dasharray="2 3"')
+    for (_, ya), (_, yb) in zip(MOUNT, MOUNT[1:]):
+        a, b = g(20.9, ya), g(20.9, yb)
+        line(a, b, '#c0392b', 1.4)
+        for y in (a[1], b[1]):
+            line((dimx - 5, y), (dimx + 5, y), '#c0392b', 1.4)
+        mid = (a[1] + b[1]) / 2
+        text(dimx + 12, mid, '35.56 mm', 10, '#c0392b', 'middle', rot=-90)
+    text(g(18.5, 0)[0], g(0, 32.3)[1], 'H1–H3: 71.12 mm (28 x 0.1") between H1 and H3', 10, '#c0392b', 'end')
 
     legend()
     svg.insert(0, f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_SVG}" height="{H_SVG}" '
@@ -460,6 +515,10 @@ def legend():
     svg.append(f'<rect x="{x + 2}" y="{y - 5}" width="22" height="10" rx="2" fill="#e98b4f"/>'
                f'<rect x="{x + 18}" y="{y - 5}" width="3" height="10" fill="#111"/>')
     text(x + 34, y, 'Diode: the band is the cathode (K) end', 11, INK, 'start')
+    y += 19
+    svg.append(f'<circle cx="{x + 13}" cy="{y}" r="8" fill="#fff" stroke="#c0392b" stroke-dasharray="3 2"/>'
+               f'<circle cx="{x + 13}" cy="{y}" r="4" fill="#fff" stroke="#555" stroke-width="1.5"/>')
+    text(x + 34, y, 'Mounting hole (3 mm) and its 6.6 mm keep-out', 11, INK, 'start')
     y += 30
 
     h2('Build notes')
@@ -467,13 +526,15 @@ def legend():
         'Rows a–e of each numbered row are joined underneath, as are f–j. Rails are',
         'joined end to end. Nothing needs cutting.',
         'Rail holes are drawn level with each row; if the real board differs, use the nearest one.',
+        'Rails: use them as drawn (outer = 3V3, inner = GND), whatever + / − the silkscreen shows.',
+        'H1–H3 take M3 screws or standoffs; keep the dashed circles clear on both sides.',
         '1. Fit the VB link (c20 → g21) first, then the DIP socket over it.',
         '2. Wire links, then low parts (diodes, resistors), then capacitors,',
         '   socket, J1 and U1 last.',
         '3. C1–C8 have 5 mm leads: bend them in to 2.5 mm where the drawing',
         '   puts a capacitor across two neighbouring rows.',
-        '4. J1: red ribbon stripe goes to row 3 (the −12 V pins, outlined red).',
-        '5. U1 body overhangs the centre gap; keep c11–c13 empty.',
+        '4. J1: red ribbon stripe goes to row 4 (the −12 V pins, outlined red).',
+        '5. U1 body covers b11–b15 and d11–d15; keep those holes empty.',
         '6. Before fitting U2 and the ESP32: power up from the rack and check',
         '   W1 ≈ 5 V, and after connecting 3V3 that pin 3 of the socket ≈ 1.40 V.',
         '7. Keep jack wires short and twist each tip with its sleeve wire.',

@@ -13,7 +13,7 @@ confirm by MPN. CT = cut tape.
 | Ref | Qty | Value / function | Package | Manufacturer | MPN | Digi-Key PN | |
 |---|---|---|---|---|---|---|---|
 | **Board** | | | | | | | |
-| PB1 | 1 | Perfboard, breadboard layout, 30 rows, 4 power rails, plated, 2 mounting holes | 82 x 51 mm | Adafruit | 1609 (Perma-Proto half) | 1528-1195-ND | ⚠ |
+| PB1 | 1 | Perfboard, breadboard layout, 30 rows, 4 power rails, plated, 3 × 3 mm mounting holes | 81.3 x 50.8 mm | DigiKey Standard | DKS-SOLDERBREAD-02 | DKS-SOLDERBREAD-02-ND | ✓ |
 | **Power** | | | | | | | |
 | J1 | 1 | Eurorack power header, 2x5 shrouded, 2.54 mm | THT | Sullins | SBH11-PBPC-D05-ST-BK | S9169-ND | ✓ |
 | D1 | 1 | Reverse-polarity Schottky, 40 V 1 A | DO-41 axial | onsemi | 1N5819RLG | 1N5819RLGOSCT-ND | ✓ |
@@ -46,10 +46,11 @@ confirm by MPN. CT = cut tape.
 
 ## Notes
 
-- **Perfboard:** the Perma-Proto half has the same layout as a half-size solderless breadboard. That means the
+- **Perfboard:** the DKS-SOLDERBREAD-02 has the same layout as a half-size solderless breadboard. That means the
   bench prototype can be built on a breadboard using exactly the hole positions in `assembly.svg`, then moved
-  across part by part. At 82 x 51 mm it sits behind the display board on standoffs through its two
-  mounting holes. Leave about 25 mm of depth for the header and ribbon
+  across part by part. At 81.3 x 50.8 mm it sits behind the display board on M3 standoffs through its three
+  3 mm mounting holes (H1–H3, on the centre line, 35.56 mm apart). The layout keeps a 6.6 mm circle around
+  each hole clear, and `assembly.py` checks that. Leave about 25 mm of depth for the header and ribbon
   plug.
 - **Clamp diodes:** the SMD BAT54S is replaced by two BAT43 per channel. D2/D4 clamp to 3V3 and D3/D5 clamp
   to GND. The BAT85 is end-of-life, so it's not used.
