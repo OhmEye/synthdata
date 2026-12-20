@@ -465,10 +465,12 @@ def draw():
 # ES3C40P back view (data pack ES3C40P_Size.pdf "Back" + spec Fig. 4.1), mm from the top-left corner.
 # Connector centres along the edges: top 49.46 / 70.62 / 90.57, bottom 30.12 / 56.18.
 BACK_W, BACK_H = 112.21, 61.04
+# Pins are listed left to right as seen from the back, from the silkscreen labels in the spec's back photo
+# (P2 sits on the opposite edge, rotated 180 degrees, so its order runs the other way).
 BACK_CONN = [  # name, label, x, y (housing centre), pins: (pin, name, wire tag or None)
     ('SPEAKER', 'speaker', 49.46, 3.2, [(1, '', None), (2, '', None)]),
-    ('P4', 'I2C', 70.62, 3.2, [(1, '3V3', 'W2'), (2, 'GND', None), (3, 'SCL', None), (4, 'SDA', None)]),
-    ('P3', 'expand IO', 90.57, 3.2, [(1, 'IO2', 'W4'), (2, 'IO3', 'W5'), (3, 'IO14', None), (4, 'IO21', None)]),
+    ('P4', 'I2C', 70.62, 3.2, [(4, 'SDA', None), (3, 'SCL', None), (2, 'GND', None), (1, '3V3', 'W2')]),
+    ('P3', 'expand IO', 90.57, 3.2, [(4, 'IO21', None), (3, 'IO14', None), (2, 'IO3', 'W5'), (1, 'IO2', 'W4')]),
     ('BAT', 'battery', 30.12, BACK_H - 3.2, [(1, '', None), (2, '', None)]),
     ('P2', 'UART', 56.18, BACK_H - 3.2, [(1, '5V', 'W1'), (2, 'GND', 'W3'), (3, 'TXD', None), (4, 'RXD', None)]),
 ]
@@ -478,8 +480,8 @@ def draw_back(ox, oy, S=4.6):
     """Back of the display board to scale, with enlarged pin-outs of the sockets W1-W5 plug into."""
     m = lambda x, y: (ox + x * S, oy + y * S)
     text(24, oy - 150, 'Display board (ES3C40P), back view: sockets for W1–W5', 15, INK, 'start', 'bold')
-    text(24, oy - 130, 'Board and socket positions to scale from the data pack outline drawing; pin-outs enlarged. '
-                       'Pins are numbered as the silkscreen reads; check pin 1 on the real board before crimping.',
+    text(24, oy - 130, 'Board and socket positions to scale from the data pack outline drawing; pin-outs enlarged, in their real '
+                       'left-to-right order seen from the back. Wire by the silkscreen names; pin numbers are inferred.',
          11, NOTE, 'start')
     a, b = m(0, 0), m(BACK_W, BACK_H)
     svg.append(f'<rect x="{a[0]:.1f}" y="{a[1]:.1f}" width="{b[0] - a[0]:.1f}" height="{b[1] - a[1]:.1f}" '
