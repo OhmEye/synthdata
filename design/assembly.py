@@ -209,7 +209,7 @@ def check():
 # ---------------------------------------------------------------- draw
 P = 30                    # px per 0.1"
 OX, OY = 120, 100          # px of grid (0, 0)
-W_SVG, H_SVG = 1360, 1085
+W_SVG, H_SVG = 1360, 1680
 INK, NOTE = '#222', '#666'
 NETC = {'g': '#2b5fb4', 'p': '#d03a2e', 'v': '#7a3fb0', 's': '#1f8a5b', 'f': '#e07b00'}
 BAND = ['#000', '#7b4a1e', '#d32', '#f80', '#fd0', '#3a3', '#36c', '#83c', '#888', '#fff']
@@ -456,9 +456,93 @@ def draw():
     text(g(18.5, 0)[0], g(0, 32.3)[1], 'H1–H3: 71.12 mm (28 x 0.1") between H1 and H3', 10, '#c0392b', 'end')
 
     legend()
+    draw_back(70, 1260)
     svg.insert(0, f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_SVG}" height="{H_SVG}" '
                   f'viewBox="0 0 {W_SVG} {H_SVG}" font-family="Arial, Helvetica, sans-serif">')
     svg.append('</svg>')
+
+
+# ES3C40P back view (data pack ES3C40P_Size.pdf "Back" + spec Fig. 4.1), mm from the top-left corner.
+# Connector centres along the edges: top 49.46 / 70.62 / 90.57, bottom 30.12 / 56.18.
+BACK_W, BACK_H = 112.21, 61.04
+BACK_CONN = [  # name, label, x, y (housing centre), pins: (pin, name, wire tag or None)
+    ('SPEAKER', 'speaker', 49.46, 3.2, [(1, '', None), (2, '', None)]),
+    ('P4', 'I2C', 70.62, 3.2, [(1, '3V3', 'W2'), (2, 'GND', None), (3, 'SCL', None), (4, 'SDA', None)]),
+    ('P3', 'expand IO', 90.57, 3.2, [(1, 'IO2', 'W4'), (2, 'IO3', 'W5'), (3, 'IO14', None), (4, 'IO21', None)]),
+    ('BAT', 'battery', 30.12, BACK_H - 3.2, [(1, '', None), (2, '', None)]),
+    ('P2', 'UART', 56.18, BACK_H - 3.2, [(1, '5V', 'W1'), (2, 'GND', 'W3'), (3, 'TXD', None), (4, 'RXD', None)]),
+]
+
+
+def draw_back(ox, oy, S=4.6):
+    """Back of the display board to scale, with enlarged pin-outs of the sockets W1-W5 plug into."""
+    m = lambda x, y: (ox + x * S, oy + y * S)
+    text(24, oy - 150, 'Display board (ES3C40P), back view: sockets for W1–W5', 15, INK, 'start', 'bold')
+    text(24, oy - 130, 'Board and socket positions to scale from the data pack outline drawing; pin-outs enlarged. '
+                       'Pins are numbered as the silkscreen reads; check pin 1 on the real board before crimping.',
+         11, NOTE, 'start')
+    a, b = m(0, 0), m(BACK_W, BACK_H)
+    svg.append(f'<rect x="{a[0]:.1f}" y="{a[1]:.1f}" width="{b[0] - a[0]:.1f}" height="{b[1] - a[1]:.1f}" '
+               f'rx="{3.5 * S:.1f}" fill="#1f2a24" stroke="#000" stroke-width="1.5"/>')
+    for hx, hy in ((4, 4), (BACK_W - 4, 4), (4, BACK_H - 4), (BACK_W - 4, BACK_H - 4)):
+        c = m(hx, hy)
+        svg.append(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{1.6 * S:.1f}" fill="#fff" stroke="#bbb"/>')
+    c = m(0, BACK_H / 2)
+    svg.append(f'<rect x="{c[0] - 2 * S:.1f}" y="{c[1] - 4.5 * S:.1f}" width="{7.5 * S:.1f}" height="{9 * S:.1f}" '
+               f'rx="5" fill="#b9b9b9" stroke="#666"/>')
+    text(c[0] + 9 * S, c[1], 'USB-C', 11, '#ddd', 'start')
+    text(*m(BACK_W / 2, BACK_H / 2), 'back of display PCB', 12, '#7f8c84')
+    callout_x = {'P4': m(BACK_W, 0)[0] - 330, 'P3': m(BACK_W, 0)[0] - 120, 'P2': m(56.18, 0)[0]}
+    for ref, label, x, y, pins in BACK_CONN:
+        top = y < BACK_H / 2
+        n, pitch = len(pins), 1.25
+        hw = (n - 1) * pitch / 2 + 1.6
+        used = ref in callout_x
+        p0, p1 = m(x - hw, y - 2.2), m(x + hw, y + 2.2)
+        svg.append(f'<rect x="{p0[0]:.1f}" y="{p0[1]:.1f}" width="{p1[0] - p0[0]:.1f}" height="{p1[1] - p0[1]:.1f}" '
+                   f'rx="2" fill="{"#f4f1e6" if used else "#8d8d8d"}" stroke="{"#e07b00" if used else "#555"}" '
+                   f'stroke-width="{2.2 if used else 1}"/>')
+        text(*m(x, y + (5.2 if top else -5.2)), f'{ref} {label}' if used else label, 11 if used else 10,
+             '#fff' if used else '#aaa', 'middle', 'bold' if used else 'normal')
+        if not used:
+            continue
+        # enlarged pin-out box above (top sockets) or below (bottom socket) the board
+        PW, BH = 46, 92
+        cx = callout_x[ref]
+        bx, by = cx - n * PW / 2, (oy - BH - 22) if top else (b[1] + 22)
+        anchor = (p0[1] if top else p1[1])
+        line((m(x, 0)[0], anchor), (cx, by + BH if top else by), '#e07b00', 1.5)
+        svg.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{n * PW}" height="{BH}" rx="6" fill="#fff" '
+                   f'stroke="#e07b00" stroke-width="1.5"/>')
+        text(cx, by + 12, f'{ref}  {label}  (1.25 mm, 4-pin)', 11, INK, 'middle', 'bold')
+        for k, (pn, name, tag) in enumerate(pins):
+            px = bx + PW / 2 + k * PW
+            svg.append(f'<rect x="{px - 6:.1f}" y="{by + 24:.1f}" width="12" height="12" fill="#d4af37" '
+                       f'stroke="#8a6d1c"/>')
+            text(px, by + 46, str(pn), 10, NOTE)
+            text(px, by + 59, name, 11, INK if tag else NOTE, 'middle', 'bold' if tag else 'normal')
+            if tag:
+                key = next(k_ for t, _, _, k_, _ in WIRES if t == tag)
+                svg.append(f'<rect x="{px - 15:.1f}" y="{by + 68:.1f}" width="30" height="18" rx="9" '
+                           f'fill="{NETC[key]}"/>')
+                text(px, by + 77.5, tag, 11, '#fff', 'middle', 'bold')
+
+    # pin table, so the back view reads without the legend
+    tx, ty = m(BACK_W, 0)[0] + 50, oy + 4
+    text(tx, ty, 'Socket pins used', 13, INK, 'start', 'bold')
+    ty += 22
+    for tag, h, dest, key, _ in WIRES[:5]:
+        svg.append(f'<rect x="{tx}" y="{ty - 8}" width="26" height="16" rx="8" fill="{NETC[key]}"/>')
+        text(tx + 13, ty + 0.5, tag, 10, '#fff', 'middle', 'bold')
+        text(tx + 34, ty, dest, 11, INK, 'start')
+        text(tx + 220, ty, f'perfboard {h}', 11, NOTE, 'start')
+        ty += 20
+    ty += 6
+    for s_ in ('Leads: 1.25 mm (PicoBlade-style) 4-pin, as supplied with the board.',
+               'P2 is the UART socket: power goes in on its 5V and GND pins.',
+               'USB-C can stay plugged in while rack-powered: the board’s D8 blocks back-feed.'):
+        text(tx, ty, s_, 11, NOTE, 'start')
+        ty += 17
 
 
 def legend():
