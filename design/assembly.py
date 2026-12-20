@@ -538,7 +538,7 @@ def draw_back(ox, oy, S=4.6):
         text(tx + 220, ty, f'perfboard {h}', 11, NOTE, 'start')
         ty += 20
     ty += 6
-    for s_ in ('Leads: 1.25 mm (PicoBlade-style) 4-pin, as supplied with the board.',
+    for s_ in ('Leads: one 1.25 mm → Dupont lead comes with the board; W11 cut in half gives the other two.',
                'P2 is the UART socket: power goes in on its 5V and GND pins.',
                'USB-C can stay plugged in while rack-powered: the board’s D8 blocks back-feed.'):
         text(tx, ty, s_, 11, NOTE, 'start')

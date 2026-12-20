@@ -1088,7 +1088,7 @@
 <text x="649.2" y="1366.5" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold" dominant-baseline="middle">W5</text>
 <text x="670.2" y="1366.0" font-size="11" fill="#222" text-anchor="start" font-weight="normal" dominant-baseline="middle">Board P3-2 (GPIO3, CH2)</text>
 <text x="856.2" y="1366.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" dominant-baseline="middle">perfboard f23</text>
-<text x="636.2" y="1392.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" dominant-baseline="middle">Leads: 1.25 mm (PicoBlade-style) 4-pin, as supplied with the board.</text>
+<text x="636.2" y="1392.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" dominant-baseline="middle">Leads: one 1.25 mm → Dupont lead comes with the board; W11 cut in half gives the other two.</text>
 <text x="636.2" y="1409.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" dominant-baseline="middle">P2 is the UART socket: power goes in on its 5V and GND pins.</text>
 <text x="636.2" y="1426.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" dominant-baseline="middle">USB-C can stay plugged in while rack-powered: the board’s D8 blocks back-feed.</text>
 </svg>
