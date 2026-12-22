@@ -21,7 +21,7 @@ Winamp-era-style effects.
 - AUTO, NORM and ROLL modes. Rising-edge trigger on either channel, with an adjustable level. The
   trigger point sits one division in from the left, so you can see what happened just before it.
 - AC/DC coupling per channel (done in software: AC subtracts the running average), and a
-  min..max or Vpp readout.
+  min..max, Vpp or average readout (average ignores the ADC noise, for reading DC and CV levels).
 - Runs at about 30 fps: frames are sent to the display by DMA from the second core.
 - All settings except RUN/STOP are saved in flash and restored at power-up.
 
@@ -109,7 +109,7 @@ pin millivolts once a second.
 | Near the trigger line | vertical drag | Trigger level |
 | Elsewhere in the trace area | vertical drag | Position of the nearest trace |
 | Bottom bar, left / right third (CH1 / CH2) | tap / long press | Next V/div preset (0.5, 1, 2) / AC-DC |
-| Bottom bar, middle third | tap / long press | Readouts: min..max <-> Vpp / calibration mode on-off |
+| Bottom bar, middle third | tap / long press | Readouts: min..max -> Vpp -> average / calibration mode on-off |
 | Bottom bar, a channel's third, in calibration mode | tap / long press | Store 0 V point / store +5 V point |
 
 **Visualizers**: tap or swipe right for the next one, swipe left for the previous one, and long

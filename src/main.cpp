@@ -65,7 +65,7 @@ int trigCh = 0;
 float trigLevel = 1.0f;
 int vdiv10[2] = {10, 10};  // V/div in tenths, 0.1..2.0 V
 float pos[2] = {0, 0};  // divisions
-uint8_t readout[2] = {0, 0};  // bottom readout per channel: 0 min..max, 1 peak-to-peak
+uint8_t readout[2] = {0, 0};  // bottom readout per channel: 0 min..max, 1 peak-to-peak, 2 average
 bool running = true;
 Bucket snap[2][W];
 unsigned lastFrames = 0;
@@ -308,7 +308,7 @@ void onTap(int x, int y, uint32_t held, uint32_t now) {
     int c = x < W / 3 ? 0 : x >= 2 * W / 3 ? 1 : -1;
     if (c < 0) {
       if (held > 600) calMode = !calMode;  // long press middle: calibration on/off
-      else readout[0] = readout[1] = !readout[0];
+      else readout[0] = readout[1] = (readout[0] + 1) % 3;
     } else if (calMode) {
       // tap = this channel's jack is at 0 V now; hold = it is at +5 V now
       bool zero = held <= 600, ok = zero || cal[c].zeroMv - pinMv[c] > 300;
@@ -420,7 +420,8 @@ void render() {
   for (int j = 0; j <= DIVS_Y; j++)
     for (int x = 0; x < W; x += 5) fb->drawPixel(x, min(TOP + j * DIV_PY, BOT - 1), GRID);
 
-  float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
+  float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f}, sum[2] = {0, 0};
+  int cols[2] = {0, 0};
   for (int c = 0; c < 2; c++) {
     Bucket prev = EMPTY;
     for (int x = 0; x < W; x++) {
@@ -430,6 +431,8 @@ void render() {
       if (isEmpty(b)) continue;
       lo[c] = min(lo[c], b.lo);
       hi[c] = max(hi[c], b.hi);
+      sum[c] += (b.lo + b.hi) / 2;  // column midpoints: noise cancels across the screen width
+      cols[c]++;
       int y1 = voltsToY(c, j.hi), y2 = voltsToY(c, j.lo);
       if (y2 < TOP || y1 >= BOT) continue;
       y1 = constrain(y1, TOP, BOT - 1);
@@ -478,6 +481,7 @@ void render() {
     at(s, BOT + 3);
     if (lo[c] > hi[c]) strcpy(s, "--");
     else if (readout[c] == 0) snprintf(s, sizeof s, "%+.2f .. %+.2f V", lo[c], hi[c]);
+    else if (readout[c] == 2) snprintf(s, sizeof s, "avg %+.3f V", sum[c] / cols[c]);
     else snprintf(s, sizeof s, "%.2f Vpp", hi[c] - lo[c]);
     at(s, BOT + 14);
   }
@@ -618,7 +622,7 @@ void loadSettings() {
   tb = st.tb; trigCh = constrain(st.trigCh, 0, 1); trigLevel = st.trigLevel;
   for (int c = 0; c < 2; c++) {
     vdiv10[c] = constrain(st.vdiv10[c], 1, 20); acOn[c] = st.acOn[c];
-    readout[c] = constrain(st.readout[c], 0, 1); pos[c] = constrain(st.pos[c], -DIVS_Y / 2.0f, DIVS_Y / 2.0f);
+    readout[c] = constrain(st.readout[c], 0, 2); pos[c] = constrain(st.pos[c], -DIVS_Y / 2.0f, DIVS_Y / 2.0f);
   }
   setTimebase(tb);  // clamps
   setTrigger(trigCh, trigLevel);
