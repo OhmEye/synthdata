@@ -53,6 +53,10 @@ SimMode simMode = SIM_OFF;    // simulated inputs replace the ADC readings (paci
 SimSource sim;
 double mvSum[2];
 uint32_t mvCount[2];
+float pinMv[2];               // last 1 s average of each ADC pin, mV (calibration readout)
+bool calMode = false;         // bottom bar shows pin mV and captures calibration points
+constexpr float CAL_REF_V = 5.0f;  // the known voltage for the second calibration point
+void saveCal();
 
 // UI state, loop only.
 int tb = 7;  // 200 ms/div
@@ -303,7 +307,15 @@ void onTap(int x, int y, uint32_t held, uint32_t now) {
   } else if (y >= BOT) {  // whole bar height: left third CH1, right third CH2, middle readouts
     int c = x < W / 3 ? 0 : x >= 2 * W / 3 ? 1 : -1;
     if (c < 0) {
-      readout[0] = readout[1] = !readout[0];
+      if (held > 600) calMode = !calMode;  // long press middle: calibration on/off
+      else readout[0] = readout[1] = !readout[0];
+    } else if (calMode) {
+      // tap = this channel's jack is at 0 V now; hold = it is at +5 V now
+      portENTER_CRITICAL(&lock);
+      if (held <= 600) cal[c].zeroMv = pinMv[c];
+      else if (cal[c].zeroMv - pinMv[c] > 300) cal[c].mvPerVolt = (cal[c].zeroMv - pinMv[c]) / CAL_REF_V;
+      portEXIT_CRITICAL(&lock);
+      saveCal();
     } else if (held > 600) {
       portENTER_CRITICAL(&lock);
       acOn[c] = !acOn[c];
@@ -452,6 +464,13 @@ void render() {
     // CH1 left-aligned, CH2 right-aligned, so each sits over its own side of the bar
     auto at = [&](const char* t, int y) { fb->setCursor(c == 0 ? 4 : W - 4 - 6 * (int)strlen(t), y); fb->print(t); };
     fb->setTextColor(CH_COLOR[c]);
+    if (calMode) {
+      snprintf(s, sizeof s, "CH%d tap 0V  hold +%gV", c + 1, CAL_REF_V);
+      at(s, BOT + 3);
+      snprintf(s, sizeof s, "pin %.1fmV %+.3fV", pinMv[c], mvToVolts(pinMv[c], cal[c]));
+      at(s, BOT + 14);
+      continue;
+    }
     snprintf(s, sizeof s, "CH%d %.1fV/div %s", c + 1, vdiv(c), acOn[c] ? "AC" : "DC");
     at(s, BOT + 3);
     if (lo[c] > hi[c]) strcpy(s, "--");
@@ -460,7 +479,13 @@ void render() {
     at(s, BOT + 14);
   }
 
-  if (simMode) {
+  if (calMode) {
+    fb->setTextColor(C_MAGENTA);
+    fb->setCursor((W - 6 * 9) / 2, BOT + 3);
+    fb->print("CALIBRATE");
+    fb->setCursor((W - 6 * 10) / 2, BOT + 14);
+    fb->print("hold: exit");
+  } else if (simMode) {
     fb->setTextColor(C_MAGENTA);
     fb->setCursor((W - 6 * (int)strlen(SIM_NAMES[simMode])) / 2, BOT + 3);
     fb->print(SIM_NAMES[simMode]);
@@ -571,6 +596,18 @@ void saveSettingsWhenIdle() {
   }
 }
 
+// Calibration lives in its own key so a settings-layout change never loses it.
+void saveCal() { prefs.putBytes("cal", cal, sizeof cal); }
+
+void loadCal() {
+  Cal c[2];
+  if (prefs.getBytes("cal", c, sizeof c) != sizeof c) return;
+  for (int i = 0; i < 2; i++)  // ignore anything far from the front end's design values
+    if (c[i].zeroMv > 1000 && c[i].zeroMv < 2200 && c[i].mvPerVolt > 100 && c[i].mvPerVolt < 200) cal[i] = c[i];
+  Serial.printf("cal: CH1 %.1f mV %.2f mV/V, CH2 %.1f mV %.2f mV/V\n",
+                cal[0].zeroMv, cal[0].mvPerVolt, cal[1].zeroMv, cal[1].mvPerVolt);
+}
+
 // Runs at the end of setup, so the display, touch/I2C (for the mic) and sampling are up.
 void loadSettings() {
   Settings st;
@@ -626,6 +663,7 @@ void printCalibration() {
   portEXIT_CRITICAL(&lock);
   for (int c = 0; c < 2; c++) {
     float mv = n[c] ? s[c] / n[c] : 0;
+    pinMv[c] = mv;
     if (c == 0) Serial.printf("%u fps  ", frameCount), frameCount = 0;
     Serial.printf("CH%d pin %.1f mV = %+.3f V (%lu S/s)  ", c + 1, mv, mvToVolts(mv, cal[c]), (unsigned long)n[c]);
   }
@@ -660,6 +698,7 @@ void setup() {
   adcInit();
   xTaskCreatePinnedToCore(sampleTask, "adc", 4096, nullptr, 5, nullptr, 0);
   prefs.begin("scope");
+  loadCal();
   loadSettings();
 }
 

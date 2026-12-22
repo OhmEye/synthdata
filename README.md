@@ -80,8 +80,19 @@ calibration). It also accepts commands:
 
 ### Calibration
 
-After building the input stage, feed each channel 0 V and then +5 V, read the pin millivolts from
-the console, and set the `cal[]` values in `src/main.cpp` (`zeroMv`, `mvPerVolt`).
+Calibrate on the module itself; no USB needed. The values are saved in flash and survive power-off.
+
+1. Long-press the middle third of the bottom bar. It shows **CALIBRATE**, and each channel's side shows
+   its ADC pin voltage (mV) and the voltage it currently reads.
+2. Patch **0 V** (a cable from a ground/0 V output, not an unplugged jack, which floats) into the
+   channel, wait 2 s for the 1 s average to settle, then **tap** that channel's third.
+3. Patch a known **+5 V** into it, wait 2 s, then **hold** that channel's third.
+4. Check the readout shows +5.000 V, and 0.000 V back on 0 V. Repeat for the other channel.
+5. Long-press the middle third again to leave calibration.
+
+Do the 0 V step first: the +5 V step works out the gain from the stored 0 V point. A +5 V capture
+that isn't at least 300 mV away from the 0 V point is ignored. The serial console also prints the
+pin millivolts once a second.
 
 ## Touch controls
 
@@ -98,7 +109,8 @@ the console, and set the `cal[]` values in `src/main.cpp` (`zeroMv`, `mvPerVolt`
 | Near the trigger line | vertical drag | Trigger level |
 | Elsewhere in the trace area | vertical drag | Position of the nearest trace |
 | Bottom bar, left / right third (CH1 / CH2) | tap / long press | Next V/div preset (0.5, 1, 2) / AC-DC |
-| Bottom bar, middle third | tap | Readouts: min..max <-> Vpp |
+| Bottom bar, middle third | tap / long press | Readouts: min..max <-> Vpp / calibration mode on-off |
+| Bottom bar, a channel's third, in calibration mode | tap / long press | Store 0 V point / store +5 V point |
 
 **Visualizers**: tap or swipe right for the next one, swipe left for the previous one, and long
 press to go back to the scope.

@@ -17,7 +17,8 @@ the analog front end and panel are designed but not built (Digi-Key order pendin
 - **Front end** (per channel, designed): an inverting op-amp, gain -0.14 (100k in, 14k feedback,
   560 pF anti-alias), 1.40 V bias, rail-to-rail op-amp on 3.3 V. That maps ±10 V to about
   0.2-3.0 V. Then 1k + BAT54S clamp + 1 nF at the pin. Software undoes the inversion with
-  `mvToVolts`; the per-channel `Cal` constants still need calibrating against known voltages.
+  `mvToVolts`; per-channel `Cal` values are captured on the module (CALIBRATE mode) and kept in NVS
+  key "cal", apart from the settings struct.
 - **Power:** +12 V through reverse protection to a TSR-style 12->5 V buck, into P2-1. USB is safe
   while rack-powered, because D8 on the board blocks back-feed.
 - **Panel:** 24 HP (the module is mounted landscape).
@@ -146,8 +147,9 @@ the analog front end and panel are designed but not built (Digi-Key order pendin
 
 ## Open items
 
-- Build the front end and power. Calibrate `cal[]` (zeroMv, mvPerVolt) per channel with 0 V and
-  +5 V; the 1 Hz serial readout is there for that.
+- Front end and power are built and both channels work (2026-12-22; faults found: missing VB link,
+  solder bridge row 23/24). Calibrate each channel on the module: CALIBRATE mode, 0 V then +5 V
+  (see README). Open-jack pins read ~1525 mV before calibration.
 - Confirm the pin 1 orientation of the 1.25 mm board sockets, and the buck's pin order.
 - ⚠ Digi-Key part numbers still unverified: R8, R3/R4, C3/C4, R5/R6 (see BOM.md).
 - The assembly diagram's jack wiring notes still assume generic jacks; update them for the
