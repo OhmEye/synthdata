@@ -311,11 +311,14 @@ void onTap(int x, int y, uint32_t held, uint32_t now) {
       else readout[0] = readout[1] = !readout[0];
     } else if (calMode) {
       // tap = this channel's jack is at 0 V now; hold = it is at +5 V now
+      bool zero = held <= 600, ok = zero || cal[c].zeroMv - pinMv[c] > 300;
       portENTER_CRITICAL(&lock);
-      if (held <= 600) cal[c].zeroMv = pinMv[c];
-      else if (cal[c].zeroMv - pinMv[c] > 300) cal[c].mvPerVolt = (cal[c].zeroMv - pinMv[c]) / CAL_REF_V;
+      if (zero) cal[c].zeroMv = pinMv[c];
+      else if (ok) cal[c].mvPerVolt = (cal[c].zeroMv - pinMv[c]) / CAL_REF_V;
       portEXIT_CRITICAL(&lock);
-      saveCal();
+      if (ok) saveCal();
+      snprintf(overlay, sizeof overlay, ok ? "CH%d %s SAVED" : "CH%d %s IGNORED", c + 1, zero ? "0V" : "+5V");
+      overlayAt = millis();
     } else if (held > 600) {
       portENTER_CRITICAL(&lock);
       acOn[c] = !acOn[c];
